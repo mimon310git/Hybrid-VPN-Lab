@@ -1,23 +1,74 @@
 # Hybrid VPN Lab
 
-A 3-node virtual networking lab built in VirtualBox to practice static routing, NAT, SSH access, WireGuard, and strongSwan IPsec on Ubuntu Server.
+A personal VirtualBox networking project that demonstrates secure connectivity between Ubuntu Server virtual machines using static routing, NAT, SSH port forwarding, WireGuard, and strongSwan IPsec.
 
-## Overview
+## Project Overview
 
-This project connects two LAN segments through a router VM, keeps internet access through NAT, uses SSH port forwarding for remote access, builds a WireGuard tunnel between VM1 and VM3, and builds a policy-based IKEv2/IPsec tunnel between VM1 and VM2.
+This project was built as a 3-node virtual network to practice Linux networking and VPN configuration in a realistic lab environment. The setup connects two LAN segments through a router VM, keeps outbound internet access through NAT, enables remote administration over SSH, and validates encrypted communication with two different VPN technologies.
+
+Main objectives:
+
+- Route traffic between `192.168.100.0/24` and `192.168.200.0/24`
+- Enable internet access for the internal nodes through NAT on `VM2`
+- Use SSH port forwarding for remote access to the VMs
+- Configure a WireGuard tunnel between `VM1` and `VM3`
+- Configure a policy-based IKEv2/IPsec tunnel between `VM1` and `VM2`
+- Verify connectivity with `ping`, `sudo wg`, and `sudo ipsec statusall`
 
 ## Topology
 
-Use `topology.png` for the visual diagram and `IPsecWG.pkt` for the Packet Tracer source file.
+- `VM1`: client node
+- `VM2`: router and VPN gateway
+- `VM3`: remote peer
 
-Example addressing used in this lab:
+Project files:
+
+- `topology.png` contains the network diagram
+- `IPsecWG.pkt` contains the Packet Tracer topology
+
+Addressing used in the final setup:
 
 | VM | Role | Addresses |
 | --- | --- | --- |
-| VM1 | Client | `192.168.100.10/24`, `10.10.10.1/24` (WireGuard), `10.20.20.1/32` on `lo` for IPsec testing |
+| VM1 | Client | `192.168.100.10/24`, `10.10.10.1/24` on `wg0`, `10.20.20.1/32` on `lo` for IPsec testing |
 | VM2 | Router / VPN gateway | `192.168.100.20/24`, `192.168.200.20/24`, `10.20.20.2/32` on `lo` for IPsec testing |
-| VM3 | Remote peer | `192.168.200.30/24`, `10.10.10.2/24` (WireGuard) |
+| VM3 | Remote peer | `192.168.200.30/24`, `10.10.10.2/24` on `wg0` |
 
+## Implemented Networking Components
+
+### Static Routing and NAT
+
+`VM2` routes traffic between both LANs and provides outbound internet access through NAT. Static routes on `VM1` and `VM3` send cross-subnet traffic through `VM2`.
+
+### SSH Access
+
+The environment was managed remotely using SSH port forwarding, which made it possible to configure and troubleshoot the VMs from the host machine.
+
+### WireGuard
+
+WireGuard was configured between `VM1` and `VM3` using the tunnel network `10.10.10.0/24`. Connectivity was verified with `sudo wg` and successful ping tests between `10.10.10.1` and `10.10.10.2`.
+
+### IPsec
+
+strongSwan IKEv2/IPsec was configured between `VM1` and `VM2` using policy-based selectors `10.20.20.1/32` and `10.20.20.2/32`. To validate actual traffic, loopback IP addresses were added temporarily on both peers and reverse path filtering was disabled during testing.
+
+Validation was confirmed by:
+
+- `ESTABLISHED` and `INSTALLED, TUNNEL` state in `sudo ipsec statusall`
+- non-zero `bytes_i` and `bytes_o` on both peers
+- successful ping replies between `10.20.20.1` and `10.20.20.2`
+
+## Verification
+
+Final outputs and evidence are stored in `docs/verification/`.
+
+Included verification:
+
+- `ip a` from all three VMs
+- `ip route` from `VM1` and `VM3`
+- `sudo wg` from `VM1` and `VM3`
+- `sudo ipsec statusall` from `VM1` and `VM2`
+- Successful ping tests for WireGuard and IPsec connectivity
 
 ## Repository Structure
 
@@ -36,89 +87,10 @@ hybrid-vpn-lab/
 |   `-- troubleshooting/
 ```
 
-## Routing and NAT
-
-Routing and forwarding notes belong in `configs/routing-nat/`.
-
-Recommended content:
-
-- Static routes from VM1 and VM3 toward the opposite LAN through VM2
-- IPv4 forwarding settings on VM2
-- NAT rules or firewall notes used to keep internet access
-- SSH port forwarding notes if you want to document remote access into the lab
-
-## WireGuard
-
-WireGuard files belong in `configs/wireguard/`.
-
-Recommended content:
-
-- Sanitized `wg0.conf` examples for VM1 and VM3
-- Peer addressing and `AllowedIPs`
-- Endpoint and port notes
-- A short verification note with `sudo wg` output and ping results
-
-Expected verification:
-
-```bash
-sudo wg
-ping 10.10.10.2
-ping 10.10.10.1
-```
-
-## IPsec
-
-IPsec files belong in `configs/ipsec/`.
-
-This lab uses strongSwan in policy-based mode between VM1 and VM2. The test traffic selectors are:
-
-- VM1: `10.20.20.1/32`
-- VM2: `10.20.20.2/32`
-
-To validate actual traffic, temporary loopback IP addresses were added on both peers and reverse path filtering was disabled during testing:
-
-```bash
-sudo ip addr add 10.20.20.1/32 dev lo
-sudo ip addr add 10.20.20.2/32 dev lo
-sudo sysctl -w net.ipv4.conf.all.rp_filter=0
-sudo sysctl -w net.ipv4.conf.default.rp_filter=0
-```
-
-Expected verification:
-
-```bash
-sudo ipsec statusall
-ping -I 10.20.20.1 10.20.20.2
-```
-
-Success indicators:
-
-- `ESTABLISHED`
-- `INSTALLED, TUNNEL`
-- non-zero `bytes_i` and `bytes_o` on both peers
-- successful ping replies between `10.20.20.1` and `10.20.20.2`
-
-## Verification
-
-Command checklist and evidence notes live in `docs/verification/`.
-
-Recommended artifacts:
-
-- `ip a` from all three VMs
-- `ip route` from VM1 and VM3
-- `sudo wg` from VM1 and VM3
-- `sudo ipsec statusall` from VM1 and VM2
-- Ping outputs for WireGuard and IPsec validation
-
-## Troubleshooting
-
-Common lab issues are documented in `docs/troubleshooting/common-issues.md`.
-
 ## What I Learned
 
-- Building a routed multi-subnet lab in a virtual environment
-- Keeping package access available with NAT while testing internal networking
-- Configuring WireGuard between edge nodes
-- Configuring strongSwan IKEv2/IPsec between two peers
-- Debugging tunnel traffic with `ip route`, `wg`, and `ipsec statusall`
-
+- How to build and route a multi-subnet VirtualBox lab on Ubuntu Server
+- How Linux forwarding and NAT affect communication between internal networks and the internet
+- Practical differences between WireGuard and policy-based IPsec
+- How to verify encrypted connectivity with both tunnel status and traffic tests
+- How to troubleshoot networking issues using `ip a`, `ip route`, `sudo wg`, `ping`, and `sudo ipsec statusall`
