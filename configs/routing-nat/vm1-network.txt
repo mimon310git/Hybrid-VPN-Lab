@@ -1,0 +1,22 @@
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      addresses:
+        - 192.168.100.10/24
+    enp0s9:
+     dhcp4: true
+
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: true
+default via 10.0.4.2 dev enp0s9 proto dhcp src 10.0.4.15 metric 100
+8.8.4.4 via 10.0.4.2 dev enp0s9 proto dhcp src 10.0.4.15 metric 100
+8.8.8.8 via 10.0.4.2 dev enp0s9 proto dhcp src 10.0.4.15 metric 100
+10.0.4.0/24 dev enp0s9 proto kernel scope link src 10.0.4.15 metric 100
+10.0.4.2 dev enp0s9 proto dhcp scope link src 10.0.4.15 metric 100
+10.10.10.0/24 dev wg0 proto kernel scope link src 10.10.10.1
+192.168.100.0/24 dev enp0s3 proto kernel scope link src 192.168.100.10
+192.168.200.0/24 via 192.168.100.20 dev enp0s3

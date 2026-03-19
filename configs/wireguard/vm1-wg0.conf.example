@@ -1,0 +1,10 @@
+[Interface]
+PrivateKey = <redacted-private-key>
+Address = 10.10.10.1/24
+ListenPort = 51820
+
+[Peer]
+PublicKey = T5SGlOjh7JIIbRU4Vn66PR9O9RVvL0i6cyl/xy9vvw8=
+AllowedIPs = 10.10.10.2/32
+Endpoint = <redacted-endpoint>
+PersistentKeepalive = 25
